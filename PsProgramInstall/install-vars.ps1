@@ -2,35 +2,35 @@
 
 $msi_installers = @(
   [PSCustomObject]@{
-    Name      = "Bomgar"
+    Name      = "BeyondTrust"
     Action    = "/I"
-    Path      = "$server\Bomgar\sra-pin-win_x64-j1308g5hx1y6j1fwjj786x5j158wej6xwg5zc90.msi"
+    Path      = "$server\Bomgar\sra-pin-win_x64-j130ryyeh8fg8jjydeeixjz57hjjxyw61ihgc90.msi"
     Args      = "/qb"
   },
-  [PSCustomObject]@{
-    Name      = "AirTame"
-    Action    = "/I"
-    Path      = "$server\Airtame\Airtame-4.10.0-setup.msi"
-    Args      = "/qb"
-  },
+  # [PSCustomObject]@{
+  #   Name      = "AirTame"
+  #   Action    = "/I"
+  #   Path      = "$server\Airtame\Airtame-4.10.0-setup.msi"
+  #   Args      = "/qb"
+  # },
   [PSCustomObject]@{
     Name      = "Cortex"
     Action    = "/I"
-    Path      = "$server\PaloAlto\Cortex_87_x64.msi"
+    Path      = "$server\PaloAlto\Cortex_90016757_x64.msi"
     Args      = "/qb"
   },
   [PSCustomObject]@{
     Name      = "Cyberark"
     Action    = "/I"
-    Path      = "$server\Cyberark\VFAgentSetupX64_25.2.msi"
-    Args      = "/qb INSTALLATIONKEY=bkYoKmMtX2w5Ok8lIkpLZ0E3R183UUhMIm9rO3JuZzE= CONFIGURATION=$server\Cyberark\CyberArk25.2.0.2476\CyberArkEPMAgentSetupWindows.config"
+    Path      = "$server\Cyberark\VFAgentSetupX64.msi"
+    Args      = "/qb INSTALLATIONKEY=akJNK04qMWciMkMpMCwmbi5fWnZjdVg8eTR+cGU4LGY= CONFIGURATION=$server\Cyberark\CyberArkEPMAgentSetupWindows.config"
   },
-  [PSCustomObject]@{
-    Name      = "Malwarebytes"
-    Action    = "/I"
-    Path      = "$server\Malwarebytes\MBEndpointAgent.x64.msi"
-    Args      = "/qb"
-  },
+  # [PSCustomObject]@{
+  #   Name      = "Malwarebytes"
+  #   Action    = "/I"
+  #   Path      = "$server\Malwarebytes\MBEndpointAgent.x64.msi"
+  #   Args      = "/qb"
+  # },
   [PSCustomObject]@{
     Name      = "Mimecast"
     Action    = "/I"
@@ -44,93 +44,105 @@ $msi_installers = @(
     Args      = "PORTAL=connect.muellercompany.com /qb"
   },
   [PSCustomObject]@{
-    Name      = "Zoom Plugin"
+    Name      = "Zoom Outlook Plugin"
     Action    = "/I"
     Path      = "$server\Zoom\ZoomOutlookPluginSetup.msi"
     Args      = "/qb"
   },
   [PSCustomObject]@{
-    Name      = "Automox"
+    Name      = "Automox Agent"
     Action    = "/I"
-    Path      = "$server\Automox\Automox.msi"
+    Path      = "$server\Automox\Automox_Installer-2.5.67.msi"
     Args      = "/qb ACCESSKEY=9383bb0e-c93a-4891-b037-157a715faa7b"
+  },
+  [PSCustomObject]@{
+    Name      = "Printer Installer Client"
+    Action    = "/I"
+    Path      = "$server\Vasion\PrinterInstallerClient.msi"
+    Args      = "/qb HOMEURL=https://muellerwp.printercloud.com AUTHORIZATION_CODE=clx0kdfm"
+    ValidExitCodes = @(0, 3010)
   }
 )
 
 # Define our installers
 $exe_installers = @(
   [PSCustomObject]@{
-    Name      = "Bomgar"
-    Path      = "~/Desktop/bomgar-scc-w0eec30yzz7gewzy5gj78fg5hgfejzx5hizd6fic40hc90.exe"
-    Args      = "/quiet"
-    ValidExitCodes = @(0, 3010)
-  },
-  [PSCustomObject]@{
-    Name      = "Office"
+    Name      = "Office 16"
     Path      = "$server\Microsoft\OfficeSetup.exe"
     Args      = "Setup"
     ValidExitCodes = @(0, 3010)
   },
   [PSCustomObject]@{
-    Name      = "Acrobat"
+    Name      = "Adobe Acrobat"
     Path      = "~\Acrobat_Reader_en_install.exe"
     Args      = "/quiet /norestart"
     ValidExitCodes = @(0, 3010)
   },
   [PSCustomObject]@{
-    Name      = "DotNet Desktop"
-    Path      = "$server\Dell\dotnet-sdk-8.0.416-win-x64.exe"
+    Name      = "Microsoft .Net Host" 
+    Path      = "$server\Microsoft\dotnet-runtime-10.0.10-win-x64.exe"
     Args      = "/install /quiet /norestart"
     ValidExitCodes = @(0, 2, 3010)
   },
   [PSCustomObject]@{
-    Name      = "Dell Update"
-    Path      = "$server\Dell\Dell-Command-Update-Windows-Universal-Application_C8JXV_WIN64_5.5.0_A00_02.exe"
-    Args      = "/s"
+    Name      = "Microsoft .Net Host" 
+    Path      = "$server\Microsoft\windowsdesktop-runtime-8.0.29-win-x64.exe"
+    Args      = "/install /quiet /norestart"
     ValidExitCodes = @(0, 2, 3010)
   },
   [PSCustomObject]@{
-    Name      = "NVidia"
-    Path      = "$server\nvidia\NVIDIA_app_v11.0.5.420.exe"
+    Name      = "Dell Command"
+    Path      = "$server\Dell\Dell-Command-Update-Application_RXT5N_WIN64_5.7.0_A00.EXE"
     Args      = "/s"
     ValidExitCodes = @(0, 2, 3010)
   },
+###   name needs attention
+  [PSCustomObject]@{
+    Name      = "NVidia"
+    Path      = "$server\nvidia\NVIDIA_app_v11.0.8.299.exe"
+    Args      = "/s"
+    ValidExitCodes = @(0, 2, 3010)
+  },
+###   name needs attention
   [PSCustomObject]@{
     Name      = "Chrome"
     Path      = "$server\Google\ChromeSetup.exe"
     Args      = "/install /silent"
     ValidExitCodes = @(0, 3010)
   },
+###   name needs attention
   [PSCustomObject]@{
     Name      = "Firefox"
-    Path      = "$server\Mozilla\FirefoxSetup.exe"
+    Path      = "$server\Mozilla\Firefox Installer.exe"
     Args      = "/s"
     ValidExitCodes = @(0, 3010)
   },
   [PSCustomObject]@{
-    Name      = "Logitech Unifying"
+    Name      = "Logi Plugin"
     Path      = "$server\logi\unifying252.exe"
     Args      = "/S"
     ValidExitCodes = @(0, 3010)
   },
   [PSCustomObject]@{
-    Name      = "Logitech Options+"
+    Name      = "Logi RightSight"
     Path      = "$server\logi\logioptionsplus_installer.exe"
     Args      = "/quiet"
     ValidExitCodes = @(0, 3010)
   },
   [PSCustomObject]@{
-    Name      = "PhishAlert"
+    Name      = "KnowBe4"
     Path      = "$server\PhishAlert\PhishAlertButtonSetup.exe"
-    Args      = '/q /ComponentArgs "MainInstaller":"LICENSEKEY=""4EC90AC040A9F1514C4B12E6A277D147"""'
+    # Args      = '/q /ComponentArgs "MainInstaller":"LICENSEKEY=""4EC90AC040A9F1514C4B12E6A277D147"""'
+    Args      = '/q LICENSEKEY=4EC90AC040A9F1514C4B12E6A277D147 ALLUSERS=1'
     ValidExitCodes = @(0, 3010)
   },
   [PSCustomObject]@{
-    Name      = "VCredist 2019"
+    Name      = "Microsoft Visual C++ 2022"
     Path      = "$server\Microsoft\VC_redist.x64.exe"
     Args      = "/install /passive /quiet /norestart"
     ValidExitCodes = @(0, 3010)
   },
+###   name needs attention
   [PSCustomObject]@{
     Name      = "Zoom"
     Path      = "$server\Zoom\ZoomInstallerFull.exe"
@@ -141,9 +153,9 @@ $exe_installers = @(
 
 $freecad_exe_installers = @(
   [PSCustomObject]@{
-    Name      = "TrueView"
-    Path      = "$server\DWGTrueView\Setup.exe"
-    Args      = "--silent"
+    Name      = "eDrawings"
+    Path      = "$server\SolidWorks\eDrawingsFullAllX64.exe"
+    Args      = "/q"
     ValidExitCodes = @(0, 3010)
   },
   [PSCustomObject]@{
@@ -156,6 +168,12 @@ $freecad_exe_installers = @(
     Name      = "VC-Redistx64"
     Path      = "$server\Microsoft\VC_redist.x64.exe"
     Args      = "/install /passive /quiet /norestart"
+    ValidExitCodes = @(0, 3010)
+  },
+  [PSCustomObject]@{
+    Name      = "TrueView"
+    Path      = "$server\AutoCAD\DWG TrueView 2027\Setup.exe"
+    Args      = "-q"
     ValidExitCodes = @(0, 3010)
   }
 )

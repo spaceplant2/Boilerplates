@@ -40,11 +40,11 @@ function Write-Log {
     [string]$Message,
     
     [Parameter()]
-    [ValidateSet('Info','Warning','Error')]
-    [string]$Level = 'Info',
+    [ValidateSet('','Info','Warning','Error','Notice','None')]
+    [string]$Level = '',
     
     [Parameter()]
-    [string]$LogPath,
+    [string]$LogPath = "C:\install",
     
     [Parameter()]
     [switch]$NoConsoleOut,
@@ -53,64 +53,69 @@ function Write-Log {
     [string]$Component = '',
 
     [Parameter()]
-    [string]$SkipLogging = 'skip'
+    [string]$SkipLogging = ''
   )
   
   begin {
-    try {
-      # Set default log path if not specified
-      if (-not $LogPath) {
-        $LogPath = if ($LogPathPreset) {$LogPathPreset} else {"$env:TEMP"}
-        Write-Verbose "Setting var LogPath to $LogPath"
+    if( $SkipLogging -ne "skip" ) {
+      try {
+        # Set default log path if not specified
+        if (-not $LogPath) {
+          $LogPath = if ($LogPathPreset) {$LogPathPreset} else {"$env:TEMP"}
+          Write-Verbose "Setting var LogPath to $LogPath"
+        }
+        # Create log directory if it doesn't exist
+        $logDir = Split-Path -Path $LogPath -Parent
+        if (-not (Test-Path -Path $logDir)) {
+          Write-Verbose "Creating log directory at $logDir"
+          New-Item -ItemType "Directory" -Path $logDir -Force -ErrorAction Stop | Out-Null
+        }
+        # Create log file
+        $logFile = "$(Get-Date -Format 'yyyyMMdd')_$($env:COMPUTERNAME).log"
+        if (-not (Test-Path -Path "$LogPath\$logFile" -PathType Leaf)) {
+          Write-Verbose "Creating Log file $logFile"
+          New-Item -ItemType "File" -Path "$LogPath\$logFile" -Force -ErrorAction Stop | Out-Null
+        }
       }
-      # Create log directory if it doesn't exist
-      $logDir = Split-Path -Path $LogPath -Parent
-      if (-not (Test-Path -Path $logDir)) {
-        Write-Verbose "Creating log directory at $logDir"
-        New-Item -ItemType "Directory" -Path $logDir -Force | Out-Null
-      }
-      # Create log file
-      $logFile = "$(Get-Date -Format 'yyyyMMdd')_$($env:COMPUTERNAME).log"
-      if (-not (Test-Path -Path "$LogPath\$logFile" -PathType Leaf)) {
-        Write-Verbose "Creating Log file $logFile"
-        New-Item -ItemType "File" -Path "$LogPath\$logFile" -Force | Out-Null
+      catch {
+        Write-Verbose "Unable to create log file, skipping write operation."
+        $SkipLogging = 'skip'
       }
     }
-    catch {
-      Write-Verbose "Unable to create log file, skipping write operation."
-      $skipLogging = 'skip'
+    ###  format the putput
+    # Create timestamp
+    $timestamp = Get-Date -Format "yyyy-MM-dd HH:mm:ss.fff"
+    # Format the message
+    if ($Component) {
+      $logMessage = "[$timestamp][$Level][$Component] $Message"
+    } else {
+      $logMessage = "[$timestamp][$Level] $Message"
     }
   }
   
   process {
-    if ($skipLogging -ne "skip") {
-      # Create timestamp
-      $timestamp = Get-Date -Format "yyyy-MM-dd HH:mm:ss.fff"
-      # Format the message
-      if ($Component) {
-        $logMessage = "[$timestamp][$Level][$Component] $Message"
-      } else {
-        $logMessage = "[$timestamp][$Level] $Message"
-      }
-      # Write to log file
+    # Write to log file
+    if ($SkipLogging -ne "skip") {
       try {
-        Write-Verbose "Adding message to log"
+        Write-Verbose "Adding message to log at $LogPath\$logFile"
         Add-Content -Path "$LogPath\$logFile" -Value $logMessage -Encoding utf8 -ErrorAction Stop
       }
       catch {
         Write-Error "Failed to write to log file: $_"
       }
-      
-      # Write to console unless suppressed
-      if (-not $NoConsoleOut) {
-        switch ($Level) {
-          'Info' { Write-Host $logMessage -ForegroundColor Green }
-          'Warning' { Write-Host $logMessage -ForegroundColor Yellow }
-          'Error' { Write-Host $logMessage -ForegroundColor Red }
-        }
-      }
     } else {
-      Write-Verbose "Unable to create log file, skipping write operation."
+      Write-Verbose "Skipping log file write operation."
+    }
+# Write to console unless suppressed
+    if (-not $NoConsoleOut) {
+      switch ($Level) {
+        'Error' { Write-Host $logMessage -ForegroundColor Red }
+        'Warning' { Write-Host $logMessage -ForegroundColor Yellow }
+        'Info' { Write-Host $logMessage -ForegroundColor Green }
+        'Notice' { Write-Host $logMessage -ForegroundColor Cyan }
+        'None' { Write-Host $logMessage -ForegroundColor DarkYellow }
+        default { Write-Host $logMessage }
+      }
     }
   }
   
@@ -161,7 +166,7 @@ function Join-Domain {
   )
 
   begin {
-    Write-Log "=== Domain Join Process Started ===" -LogPath $LogPath
+    Write-Log "`n=== Domain Join Process Started ===`n" -LogPath $LogPath -Level info
     $oldName = $env:COMPUTERNAME
     Write-Log "Current computer name: $oldName" -LogPath $LogPath
 
@@ -209,13 +214,12 @@ function Join-Domain {
     }
     catch {
       Write-Log "Failed to join domain: $_" -LogPath $LogPath -Level Error
-      $failError = $_
       throw
     }
   }
 
   end {
-    Write-Log "=== Domain Join Process Completed, sending restart signal ===" -LogPath $LogPath
+    Write-Log "`n=== Domain Join Process Completed, sending restart signal ===`n" -LogPath $LogPath -Level Info
   }
 }
 
@@ -249,7 +253,7 @@ function Change-ComputerName {
   )
 
   begin {
-    Write-Log "=== Computer Rename Process Started ===" -LogPath $LogPath
+    Write-Log "`n=== Computer Rename Process Started ===`n" -LogPath $LogPath -Level Info
   }
 
   process {
@@ -278,7 +282,7 @@ function Change-ComputerName {
   }
 
   end {
-    Write-Log "=== Computer Rename Process Completed ===" -LogPath $LogPath
+    Write-Log "`n=== Computer Rename Process Completed ===`n" -LogPath $LogPath -Level Info
   }
 }
 
@@ -327,7 +331,7 @@ function Set-PowerPolicy {
   begin {
     $ultimatePerfGuid = '381b4222-f694-41f0-9685-ff5bb260df2e'
     $highPerfGuid = '8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c'
-    Write-Log "=== Power Policy Configuration Started ===" -LogPath $LogPath
+    Write-Log "`n=== Power Policy Configuration Started ===`n" -LogPath $LogPath -Level Info
     Write-Log "Parameters: AC Timeout=$MonitorTimeoutAC, DC Timeout=$MonitorTimeoutDC, DisableRotation=$DisableAutoRotation" -LogPath $LogPath
   }
 
@@ -375,7 +379,7 @@ function Set-PowerPolicy {
   }
 
   end {
-    Write-Log "=== Power Policy Configuration Completed ===" -LogPath $LogPath
+    Write-Log "`n=== Power Policy Configuration Completed ===`n" -LogPath $LogPath -Level Info
   }
 }
 
@@ -421,13 +425,20 @@ function Install-MSI {
   )
 
   begin {
-    Write-Log "=== Installation Process Started ==="
+    Write-Log "`n=== Installation Process Started ===`n"-LogPath $LogPath -Level Info
   }
   process {
     foreach ($installer in $installers) {
-    $startTime = Get-Date
-    Write-Log "Starting installation: $($installer.Name)" -NoConsoleOut
-    Write-Log "Command: msiexec.exe $($installer.Action) `"$($installer.Path)`" $($installer.Args)" -NoConsoleOut
+      $appName = $installer.Name
+      $alreadyInstalled = get-wmiobject -class win32_product |Where-Object {$_.Name -like "*$appName*"}| Select-Object -ExpandProperty Name
+      $startTime = Get-Date
+      if ( $null -ne $alreadyInstalled ) {
+        Write-Log "Previous installation of $alreadyInstalled found, skipping"  -LogPath $LogPath
+        continue;
+      } else {
+        Write-Log "Starting installation: $($installer.Name)" -LogPath $LogPath
+        Write-Log "Command: msiexec.exe $($installer.Action) `"$($installer.Path)`" $($installer.Args)" -LogPath $LogPath
+      }
     
       try {
         if( (! $installer.Args) -or ($installer.Args -eq "") ){
@@ -440,10 +451,10 @@ function Install-MSI {
         $duration = (Get-Date) - $startTime
         
         if ($exitCode -eq 0) {
-          Write-Log "SUCCESS: $($installer.Name) installed successfully (Exit Code: $exitCode, Duration: $($duration.TotalSeconds) seconds)" -NoConsoleOut
+          Write-Log "SUCCESS: $($installer.Name) installed successfully (Exit Code: $exitCode, Duration: $($duration.TotalSeconds) seconds)" -LogPath $LogPath
         }
         else {
-          Write-Log "WARNING: $($installer.Name) installation completed with exit code $exitCode (Duration: $($duration.TotalSeconds) seconds)"
+          Write-Log "WARNING: $($installer.Name) installation completed with exit code $exitCode (Duration: $($duration.TotalSeconds) seconds)" -LogPath $LogPath
           # Add MSI-specific error interpretation if needed
           $errorMessage = switch ($exitCode) {
             1603 { "Fatal error during installation" }
@@ -451,11 +462,11 @@ function Install-MSI {
             1638 { "Incompatible version already installed" }
             default { "Unknown error" }
           }
-          Write-Log "ERROR DETAILS: $errorMessage"
+          Write-Log "ERROR DETAILS: $errorMessage" -LogPath $LogPath -Level Error
         }
       } catch {
-        Write-Log "ERROR: Failed to install $($installer.Name)"
-        Write-Log "EXCEPTION: $($_.Exception.Message)"
+        Write-Log "ERROR: Failed to install $($installer.Name)" -LogPath $LogPath -Level Error
+        Write-Log "EXCEPTION: $($_.Exception.Message)" -LogPath $LogPath -Level Error
         $exitCode = -1
       }
     }  
@@ -467,18 +478,17 @@ function Install-MSI {
 
   end {
     # Generate summary report
-    Write-Log "`n=== Installation Summary ==="
+    Write-Log "`n=== Installation Summary ===`n" -LogPath $LogPath -Level Notice
     $installers | ForEach-Object {
       # Write-Log "$($_.Name.PadRight(15)) - $($_.Status.PadRight(7)) - Exit Code: $($_.ExitCode) - Duration: $([math]::Round($_.Duration.TotalSeconds,2))s"
       if ($_.Name){
-        Write-Log "$($_.Name) - $($_.Status) - Exit Code: $($_.ExitCode) - Duration: $([math]::Round($_.Duration.TotalSeconds,2))s"
+        Write-Log "$($_.Name) - $($_.Status) - Exit Code: $($_.ExitCode) - Duration: $([math]::Round($_.Duration.TotalSeconds,2))s" -LogPath $LogPath
       }
     }
 
     # Save log to file
     $log | Out-File -FilePath $logFile -Force
-    Write-Log "`nLog file saved to: $logFile"
-
+    Write-Host "`nLog file saved to: $logFile"
     # Optionally display log path
     Invoke-Item $logFile
   }
@@ -529,15 +539,22 @@ function Install-EXE {
   )
 
   begin {
-    Write-Log "=== Installation Process Started ==="
+    Write-Log "`n=== Installation Process Started ===`n" -LogPath $LogPath -Level Info
   }
 
   process {
     foreach ($installer in $installers) {
+      $appName = $installer.Name
+      $alreadyInstalled = get-wmiobject -class win32_product |Where-Object {$_.Name -like "*$appName*"}| Select-Object -ExpandProperty Name
       $startTime = Get-Date
-      Write-Log "Starting installer: $($installer.Name)" -NoConsoleOut
-      Write-Log "Command: `"$($installer.Path)`" $($installer.Args)" -NoConsoleOut
-      
+      if ( $null -ne $alreadyInstalled ) {
+        Write-Log "Previous installation of $alreadyInstalled found, skipping"  -LogPath $LogPath
+        continue;
+      } else {
+        Write-Log "Starting installer: $($installer.Name)" -LogPath $LogPath
+        Write-Log "Command: `"$($installer.Path)`" $($installer.Args)" -LogPath $LogPath
+      }
+
       try {
         if ( $installer.Args -ne "" ) {
           $process = Start-Process -FilePath $installer.Path -ArgumentList $installer.Args -NoNewWindow -PassThru -Wait
@@ -545,20 +562,21 @@ function Install-EXE {
           $process = Start-Process -FilePath $installer.Path -NoNewWindow -PassThru -Wait
         }
         $process | Wait-Process -Timeout 300 -ErrorAction Stop -ErrorVariable timedOut
-        $exitCode = $process.ExitCode
+        # $exitCode = $process.ExitCode
+        $exitCode = if ($process.ExitCode) {$process.ExitCode} else {0}
         $duration = (Get-Date) - $startTime
         
         if ($timedout) {
-          Write-Log "Installer timed out - forcing termination of $process"
+          Write-Log "Installer timed out - forcing termination of $process" -LogPath $LogPath -Level Warning
           Kill-Installer -ProcessName $process.ProcessName
         }
         if ($installer.ValidExitCodes -contains $exitCode) {
           $status = switch ($exitCode) {
               3010 { "SUCCESS (Reboot Required)" }
           }
-          Write-Log "$status - $($installer.Name) installed successfully (Exit Code: $exitCode, Duration: $($duration.TotalSeconds) seconds)" -NoConsoleOut
+          Write-Log "$status - $($installer.Name) installed successfully (Exit Code: $exitCode, Duration: $($duration.TotalSeconds) seconds)" -LogPath $LogPath
         } else {
-          Write-Log "ERROR: $($installer.Name) installation failed (Exit Code: $exitCode, Duration: $($duration.TotalSeconds) seconds)"
+          Write-Log "ERROR: $($installer.Name) installation failed (Exit Code: $exitCode, Duration: $($duration.TotalSeconds) seconds)" -LogPath $LogPath
           # Add common EXE error interpretation
           $errorMessage = switch ($exitCode) {
               1 { "Incorrect parameters" }
@@ -587,20 +605,24 @@ function Install-EXE {
 
   end {
     # Generate summary report
-    Write-Log "`n=== Installation Summary ==="
+    Write-Log "`n=== Installation Summary ===`n" -LogPath $LogPath -Level Notice
     $installers | ForEach-Object {
+      Write-Host $_ | Format-Table
+      $exitCode = $_.ExitCode
+      $itemName = $_.Name
+      $duration = $_.Duration
+
       $statusDisplay = if ($_.ExitCode -eq 3010) { "Success*" } else { $_.Status }
-      Write-Log "$($_.Name.PadRight(20)) - $($statusDisplay.PadRight(8)) - Exit Code: $($_.ExitCode.ToString().PadRight(4)) - Duration: $([math]::Round($_.Duration.TotalSeconds,2))s"
+      Write-Log "$($_.Name) - $($statusDisplay) - Exit Code: $($_.ExitCode.ToString()) - Duration: $([math]::Round($_.Duration.TotalSeconds,2))s" -LogPath $LogPath
     }
     if ($installers.ExitCode -contains 3010) {
-      Write-Log "`n* Note: Exit code 3010 indicates a reboot is required"
+      Write-Log "`n* Note: Exit code 3010 indicates a reboot is required" -LogPath $LogPath -Level Info
     }
 
     # Save log to file
     $log | Out-File -FilePath $logFile -Force
-    Write-Log "`nLog file saved to: $logFile"
-
-    # Optionally display log path
+    Write-Host "`nLog file saved to: $logFile"
+    # Optionally display log
     Invoke-Item $logFile
   }
 }
@@ -653,7 +675,7 @@ function Kill-Installer {
   )
 
   begin {
-    Write-Log "=== Terminating Stubborn Installer Process ===" -LogPath $LogPath
+    Write-Log "`n=== Terminating Stubborn Installer Process ===`n" -LogPath $LogPath -Level Warning
     Write-Log "Target process: $ProcessName" -LogPath $LogPath
   }
 
@@ -688,7 +710,7 @@ function Kill-Installer {
   }
 
   end {
-    Write-Log "=== Process Termination Completed ===" -LogPath $LogPath
+    Write-Log "`n=== Process Termination Completed ===`n" -LogPath $LogPath -Level Notice
   }
 }
 
@@ -735,7 +757,7 @@ function Invoke-Cleanup {
   )
 
   begin {
-    Write-Log "=== Post-Install Cleanup Started ===" -LogPath $LogPath
+    Write-Log "`n=== Post-Install Cleanup Started ===`n" -LogPath $LogPath -Level Info
     $source = "$SourceServer\$SourcePath"
     Write-Log "Source: $source" -LogPath $LogPath
     Write-Log "Destination: $DestinationPath" -LogPath $LogPath
@@ -748,14 +770,8 @@ function Invoke-Cleanup {
       # Force group policy update
       if ($PSCmdlet.ShouldProcess("Group Policy", "Update")) {
           gpupdate /force
-          Write-Log "Group Policy update applied" -LogPath $LogPath
+          Write-Log "Group Policy update applied" -LogPath $LogPath -Level Info
       }
-      # # Copy files
-### currently not utilized
-      # if ($PSCmdlet.ShouldProcess("Files", "Copy from $source to $DestinationPath")) {
-      #     Copy-Item -Path $source -Destination $DestinationPath -Force -Recurse
-      #     Write-Log "Copied files from $source to $DestinationPath" -LogPath $LogPath
-      # }
     }
     catch {
       Write-Log "Cleanup operation failed: $_" -LogPath $LogPath -Level Error
@@ -764,7 +780,7 @@ function Invoke-Cleanup {
   }
 
   end {
-    Write-Log "=== Post-Install Cleanup Completed ===" -LogPath $LogPath
+    Write-Log "`n=== Post-Install Cleanup Completed ===`n" -LogPath $LogPath -Level Info
   }
 }
 
@@ -802,11 +818,11 @@ function Install-WindowsUpdates {
   $logFile = "WindowsUpdates_$(Get-Date -Format 'yyyyMMdd_HHmmss').log"
   $log = @()
   
-  Write-Log "=== Windows Update Process Started ==="
+  Write-Log "`n=== Windows Update Process Started ===`n" -LogPath $LogPath -Level Info
 
   try {
     # Create Windows Update Session
-    Write-Log "Initializing Windows Update Agent..."
+    Write-Log "Initializing Windows Update Agent..." -LogPath $LogPath
     $UpdateSession = New-Object -ComObject Microsoft.Update.Session
     $UpdateSearcher = $UpdateSession.CreateUpdateSearcher()
     $UpdateDownloader = $UpdateSession.CreateUpdateDownloader()
@@ -818,11 +834,11 @@ function Install-WindowsUpdates {
     if ($AcceptEula) { $UpdateInstaller.AcceptEula = $true }
 
     # Search for updates
-    Write-Log "Searching for available updates..."
+    Write-Log "Searching for available updates..." -LogPath $LogPath
     $SearchResult = $UpdateSearcher.Search("IsInstalled=0 and Type='Software'")
     
     if ($SearchResult.Updates.Count -eq 0) {
-        Write-Log "No updates found. System is up to date."
+        Write-Log "No updates found. System is up to date." -LogPath $LogPath
         return
     }
 
@@ -834,54 +850,54 @@ function Install-WindowsUpdates {
     foreach ($Update in $SearchResult.Updates) {
       # Skip if not needed
       if (-not $IncludeOptional -and $Update.AutoSelectOnWebSites -eq $false) {
-          Write-Log "Skipping optional update: $($Update.Title)"
+          Write-Log "Skipping optional update: $($Update.Title)" -LogPath $LogPath
           continue
       }
 
       $UpdatesToInstall.Add($Update) | Out-Null
       $totalSize += $Update.MaxDownloadSize
       $updateCount++
-      Write-Log "Found update: $($Update.Title) (Size: $([math]::Round($Update.MaxDownloadSize/1MB,2)) MB)"
+      Write-Log "Found update: $($Update.Title) (Size: $([math]::Round($Update.MaxDownloadSize/1MB,2)) MB)" -LogPath $LogPath
     }
 
     if ($updateCount -eq 0) {
-      Write-Log "No applicable updates found after filtering."
+      Write-Log "No applicable updates found after filtering." -LogPath $LogPath
       return
     }
 
-    Write-Log "Preparing to install $updateCount updates (Total size: $([math]::Round($totalSize/1MB,2)) MB)"
+    Write-Log "Preparing to install $updateCount updates (Total size: $([math]::Round($totalSize/1MB,2)) MB)" -LogPath $LogPath
 
     # Download updates
-    Write-Log "Downloading updates..."
+    Write-Log "Downloading updates..." -LogPath $LogPath
     $UpdateDownloader.Updates = $UpdatesToInstall
     $DownloadResult = $UpdateDownloader.Download()
 
     if ($DownloadResult.ResultCode -ne 2) {
-      Write-Log "WARNING: Some updates failed to download. HResult: $($DownloadResult.HResult)"
+      Write-Log "WARNING: Some updates failed to download. HResult: $($DownloadResult.HResult)" -LogPath $LogPath -Level Warning
     }
 
     # Install updates
-    Write-Log "Installing updates..."
+    Write-Log "Installing updates..." -LogPath $LogPath
     $UpdateInstaller.Updates = $UpdatesToInstall
     $InstallResult = $UpdateInstaller.Install()
 
 
     # Report results
-    Write-Log "=== Installation Results ==="
-    Write-Log "Reboot required: $($InstallResult.RebootRequired)"
-    Write-Log "Result code: $($InstallResult.ResultCode)"
+    Write-Log "`n=== Installation Results ===`n" -LogPath $LogPath -Level Notice
+    Write-Log "Reboot required: $($InstallResult.RebootRequired)" -LogPath $LogPath -Level Info
+    Write-Log "Result code: $($InstallResult.ResultCode)" -LogPath $LogPath
     
     if ($InstallResult.RebootRequired) {
       if ($AutoReboot) {
-        Write-Log "System will reboot in 1 minute..."
+        Write-Log "System will reboot in 1 minute..." -LogPath $LogPath
         Start-Process "shutdown.exe" -ArgumentList "/r /t 60 /c ""Rebooting to complete Windows updates installation"""
       } else {
-        Write-Log "WARNING: Updates require a reboot to complete installation."
+        Write-Log "WARNING: Updates require a reboot to complete installation." -LogPath $LogPath
       }
     }
 
     # Detailed results
-    Write-Log "`n=== Update Details ==="
+    Write-Log "`n=== Update Details ===`n" -LogPath $LogPath -Level Info
     for ($i = 0; $i -lt $UpdatesToInstall.Count; $i++) {
       $update = $UpdatesToInstall.Item($i)
       $result = $InstallResult.GetUpdateResult($i)
@@ -894,19 +910,19 @@ function Install-WindowsUpdates {
           5 { "Aborted" }
           default { "Unknown" }
       }
-      Write-Log "$($update.Title.PadRight(60)) - $status"
+      Write-Log "$($update.Title.PadRight(60)) - $status" -LogPath $LogPath
     }
-    Write-Log "Windows update process completed."
+    Write-Log "Windows update process completed." -LogPath $LogPath
   }
   catch {
-    Write-Log "ERROR: $_"
-    Write-Log "Exception details: $($_.Exception.Message)"
+    Write-Log "ERROR: $_" -LogPath $LogPath
+    Write-Log "Exception details: $($_.Exception.Message)" -LogPath $LogPath
     throw
   }
   finally {
     # Save log to file
     $log | Out-File -FilePath $logFile -Force
-    Write-Log "Log file saved to: $logFile"
+    Write-Log "Log file saved to: $logFile" -LogPath $LogPath
   }
 }
 
@@ -949,9 +965,9 @@ function Invoke-DellCommandUpdate {
   )
 
   begin {
-    $dcuPath = "${env:ProgramFiles}\Dell\CommandUpdate\dcu-cli.exe"
+    $dcuPath = "${env:ProgramFiles}\Dell\MyDell\Updater\MyDell.Updater.exe"
     $validExitCodes = @(0, 2, 3, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170, 171, 172, 173, 174, 175, 176, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192, 193, 194, 195, 196, 197, 198, 199, 200, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 222, 223, 224, 225, 226, 227, 228, 229, 230, 231, 232, 233, 234, 235, 236, 237, 238, 239, 240, 241, 242, 243, 244, 245, 246, 247, 248, 249, 250, 251, 252, 253, 254, 255)
-    Write-Log "=== Dell Command Update Process Started ===" -LogPath $LogPath
+    Write-Log "`n=== Dell Command Update Process Started ===`n" -LogPath $LogPath -Level Info
     Write-Log "Operation: $Operation" -LogPath $LogPath
     Write-Log "Reboot allowed: $Reboot" -LogPath $LogPath
   }
@@ -1000,7 +1016,7 @@ function Invoke-DellCommandUpdate {
     }
   }
   end {
-    Write-Log "=== Dell Command Update Process Completed ===" -LogPath $LogPath
+    Write-Log "`n=== Dell Command Update Process Completed ===`n" -LogPath $LogPath -Level Info
   }
 }
 
@@ -1119,7 +1135,7 @@ function Enable-BitLockerAndBackup {
         }
 
         # Show encryption progress
-        Write-Host "Encryption in progress. Current status:"
+        Write-Log "Encryption in progress. Current status:"
         Get-BitLockerVolume -MountPoint $drivePath | 
             Select-Object MountPoint, VolumeStatus, EncryptionPercentage | 
             Format-Table -AutoSize
@@ -1127,7 +1143,7 @@ function Enable-BitLockerAndBackup {
         Write-Log "BitLocker encryption started successfully. The recovery key has been saved to Microsoft Entra ID." -Level Info -LogPath $LogPath
       }
       catch {
-          Write-Log "Failed to enable BitLocker: $_"
+          Write-Log "Failed to enable BitLocker: $_" -LogPath $LogPath -Level Error
           throw
       }
     }
@@ -1199,7 +1215,7 @@ function Get-FileFromList {
           }
         }
         catch {
-          Write-Log "Unable to copy file from $src to $DstPath"
+          Write-Log "Unable to copy file from $src to $DstPath" -LogPath $LogPath -Level Error
         }
       }
     }
@@ -1262,9 +1278,9 @@ function Mount-NetworkShares {
       if (($item.Group -eq $Group) -or ($item.Group -eq "all")) {
         try {
           $exists = Get-PSDrive -Name $item.Letter -ErrorAction Stop
-          Write-Log "Drive letter already exists at $($exists.Name), skipping"
+          Write-Log "Drive letter already exists at $($exists.Name), skipping" -LogPath $LogPath
         }catch{
-            Write-Log "Adding $($item.Path) to drive letter $($item.Letter)"
+            Write-Log "Adding $($item.Path) to drive letter $($item.Letter)" -LogPath $LogPath
             New-PSDrive -Name $item.Letter -Root $item.Path -Persist -PSProvider "Filesystem" -Scope Global -ErrorAction Stop
         }
       }
@@ -1333,26 +1349,26 @@ function Add-QuickAccess {
       $path1 = Split-Path -Path $item.path -Leaf
       if ($Action -eq "PinToHome") {
         if ($path1 -in $CurrentPins) {
-          Write-Log "$($item.path) is already Pinned to QuickAccess, skipping"
+          Write-Log "$($item.path) is already Pinned to QuickAccess, skipping" -LogPath $LogPath -Level Info
         }
         elseif ($path1 -notin $CurrentPins) {
           $objShell.NameSpace( $item.path ).Self.InvokeVerb($Action)
-          Write-Log "$($item.path) pinned to QuickAccess"
+          Write-Log "$($item.path) pinned to QuickAccess" -LogPath $LogPath
         }
         else {
-          Write-Log "Error in checking Current pins, No action taken"
+          Write-Log "Error in checking Current pins, No action taken" -LogPath $LogPath -Level Error
         }
       }
       elseif ($Action -eq "UnpinFromHome") {
         if ($path1 -in $CurrentPins) {
           $objShell.NameSpace( $item.path ).Self.InvokeVerb($Action)
-          Write-Log "$($item.path) unpinned from QuickAccess"
+          Write-Log "$($item.path) unpinned from QuickAccess" -LogPath $LogPath
         }
         elseif ($path1 -notin $CurrentPins) {
-          Write-Log "$($item.path) is not Pinned to QuickAccess, skipping"
+          Write-Log "$($item.path) is not Pinned to QuickAccess, skipping" -LogPath $LogPath
         }
         else {
-          Write-Log "Error in checking Current pins, No action taken"
+          Write-Log "Error in checking Current pins, No action taken" -LogPath $LogPath -Level Error
         }
       }
     }
@@ -1364,29 +1380,3 @@ function Add-QuickAccess {
 
 }
 
-function Install-Printers {
-  <#
-  .SYNOPSIS
-
-  .DESCRIPTION
-
-  .PARAMETER Queue
-    Print server's path to the print queue
-
-  .PARAMETER Group
-    Group that the user will be part of
-  #>
-
-  [CmdletBinding()]
-  param(
-    [Parameter(ValueFromPipeline = $true, Position = 0)]
-    [array]$List,
-    
-    [string]$Pin,
-
-    [string]$Action,
-
-    [string]$Group
-  )
-
-}

@@ -95,7 +95,7 @@ function Select-ProgramGroups {
       Set-PowerPolicy
     }
     if( $programs -eq "y" ){
-      OpenLicenseDocs
+      # OpenLicenseDocs
       CopySelfDeletingInstallers
       Install-Exe -Installers $exe_installers -LogPath $logFile
       Install-MSI -Installers $msi_installers -LogPath $logFile
