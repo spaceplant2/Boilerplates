@@ -12,9 +12,9 @@ I love to play with computers and code! Automation and orchestration are my part
 
 # Table of Contents
 
-1) Ansible
-  a) [Playbooks](Ansible-Playbooks/ANSIBLE.md)
-  b) [Controller](Ansible-Controller/Ansible_initial_setup.md)
+1) Ansible  
+  a) [Playbooks](Ansible-Playbooks/ANSIBLE.md)  
+  b) [Controller](Ansible-Controller/Ansible_initial_setup.md)  
 
 2) Docker Container Mods  
   a) [phpIPam](Containers/phpIPam/phpIPam.md)
