@@ -1,10 +1,5 @@
----
-aliases:
-properties: []
-tags:
-  - - object Promise
----
-# Chronos Configuration
+
+# Ansible Controller Configuration
 
 This guide documents a working setup of Ansible with an ARA API server running via Docker Compose, on Debian 13, along with a set of Ansible analysis and security tools.
 
@@ -102,7 +97,7 @@ pip install ansible ara ansible-inventory-grapher ansible-lint ansible-playbook-
 Notes on individual tools:
 - `ansible-playbook-grapher` recommends running in a virtual environment to avoid ansible-core version conflicts.
 - `ansible-security-scanner` requires Python 3.11+.
-- `ansible-static-lint` ships a static binary inside its wheel, so `pip install` works in a venv and starts no Python interpreter at runtime.[](https://pypi.org/project/ansible-static-lint/0.7.0/#1)[](https://github.com/arhuman/ansible-static-lint#1)
+- `ansible-static-lint` ships a static binary inside its wheel, so `pip install` works in a venv and starts no Python interpreter at runtime.
 
 Confirm everything resolves inside the venv:
 
