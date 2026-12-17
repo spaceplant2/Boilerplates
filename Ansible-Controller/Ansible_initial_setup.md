@@ -1,26 +1,21 @@
 
-# Ansible Controller Configuration
+## Installation Overview
 
-This guide documents a working setup of Ansible with an ARA API server running via Docker Compose, on Debian 13, along with a set of Ansible analysis and security tools.
-
-## Overview
-
-The setup uses two isolated pieces:
-
+The setup uses two isolated environments, Docker and Python virtual environments:
 - **ARA API server** runs in the official Docker container, managed with Docker Compose, publishing port `8100` on the host (mapped to the container's internal `8000`).
-- **Ansible + ARA client** live in a dedicated Python virtual environment at `~/services/ara`, and communicate with the server over HTTP.
-- Additional tools to assist with inventory files and variables: **[ansible-roster](https://gitlab.com/jlecomte/ansible/ansible-roster)**, **[ansible-playbook-grapher](https://github.com/haidaraM/ansible-playbook-grapher)**, **[ansible-inventory-grapher](https://github.com/willthames/ansible-inventory-grapher)**.
-- Additional tools to assist with playbook creation: **[ansible-static-lint](https://github.com/arhuman/ansible-static-lint)**, **[ansible-lint](https://github.com/ansible/ansible-lint)**, and [TD4A](https://github.com/cidrblock/td4a).
+- **Ansible + ARA client** live in a dedicated Python virtual environment at `~/services/ara`, and communicate with the server over HTTP
+- Additional tools to assist with inventory files and variables: **[ansible-roster](https://gitlab.com/jlecomte/ansible/ansible-roster)**, **[ansible-inventory-grapher](https://github.com/willthames/ansible-inventory-grapher)**
+- Additional tools to assist with playbook creation: **[ansible-static-lint](https://github.com/arhuman/ansible-static-lint)**, **[ansible-lint](https://github.com/ansible/ansible-lint)**, and [TD4A](https://github.com/cidrblock/td4a)
 - Additional tools to assist with security: **[KICS](https://github.com/Checkmarx/kics)** and **[ansible-security-scanner](https://github.com/cpeoples/ansible-security-scanner)**
+- For later inclusion, there is **[ansible-playbook-grapher](https://github.com/haidaraM/ansible-playbook-grapher)**
 
 Keeping the client in a venv avoids Debian 13's PEP 668 restriction (`externally-managed-environment`) and guarantees Ansible and the ARA callback plugin share the same Python interpreter - a requirement for the callback to be loaded.
 ## Prerequisites
 
-Install the Python venv tooling (Debian 13 does not include it by default), Docker, and the Compose plugin:
+Install Docker environment per the official documentation [here](https://docs.docker.com/engine/install/debian/), then install the Python venv tooling (Debian 13 does not include it by default) and other packages managed by Apt:
 
 ```bash
-sudo apt update
-sudo apt install -y python3-venv python3-full docker.io docker-compose-v2 graphviz
+sudo apt install -y python3-venv python3-full graphviz libxml2 build-essential libxml2-dev libxslt1-dev zlib1g-dev
 ```
 
 `graphviz` is required by both graphing tools. Also ensure your user can run Docker without `sudo` (log out and back in afterwards):
@@ -33,11 +28,11 @@ sudo usermod -aG docker "$USER"
 Create a persistent directory for the server's configuration and database, and a location for the client venv:
 
 ```bash
-mkdir -p ~/services/ara/server
+mkdir -p ~/services/{.ara,ara,kics,td4a,semaphore}
 ```
 ## Step 2 - Create the Docker Compose file for ARA
 
-Create `~/services/ara/docker-compose.yml`:
+Create `~/services/ara/ara-api.yml`:
 
 ```yaml
 ---
@@ -50,7 +45,7 @@ services:
     ports:
       - "8100:8000"
     volumes:
-      - ~/services/ara/server:/opt/ara
+      - ~/services/.ara/server:/opt/ara
 ```
 
 Start the server:
@@ -97,7 +92,7 @@ pip install ansible ara ansible-inventory-grapher ansible-lint ansible-playbook-
 Notes on individual tools:
 - `ansible-playbook-grapher` recommends running in a virtual environment to avoid ansible-core version conflicts.
 - `ansible-security-scanner` requires Python 3.11+.
-- `ansible-static-lint` ships a static binary inside its wheel, so `pip install` works in a venv and starts no Python interpreter at runtime.
+- `ansible-static-lint` ships a static binary inside its wheel, so `pip install` works in a venv and starts no Python interpreter at runtime.[](https://pypi.org/project/ansible-static-lint/0.7.0/#1)[](https://github.com/arhuman/ansible-static-lint#1)
 
 Confirm everything resolves inside the venv:
 
@@ -147,7 +142,7 @@ services:
 
 ### Step 6c - Semaphore UI (optional appliance)
 
-Semaphore UI can be deployed alongside ARA as a web-based playbook runner. Create `~/services/semaphore/semaphore-compose.yml`:
+Semaphore UI can be deployed alongside ARA as a web-based playbook runner. Create `~/services/semaphore/semaphore.yml`:
 
 ```yaml
 services:
@@ -169,10 +164,10 @@ volumes:
   semaphore-data:
 ```
 
-Access the UI at `http://<hostname>:3000` and log in as `admin` / `changeme`. The `/api/ping` endpoint can be used for health verification.
+Access the UI at `http://<hostname>:3000` and log in with `admin` / `changeme`. The `/api/ping` endpoint can be used for health verification.
 ## Step 7 - Configure the client
 
-Each time you open a new shell you need to activate the venv and set these variables, or add these lines to `~/.bashrc` for permanence:
+With the current configuration, each time you open a new shell you will need to activate the venv and set these variables, or add these lines to `~/.bashrc` for permanence:
 
 ```bash
 source ~/services/ara/bin/activate
@@ -181,7 +176,7 @@ export ARA_API_CLIENT="http"
 export ARA_API_SERVER="http://127.0.0.1:8100"
 ```
 
-`ANSIBLE_CALLBACK_PLUGINS` must be evaluated with the venv's `python3` - using the system interpreter will fail with `ModuleNotFoundError: No module named 'ara.setup'` because ARA is not installed there.
+`ANSIBLE_CALLBACK_PLUGINS` must be evaluated with the venv's `python3` - using the system interpreter will fail with `ModuleNotFoundError: No module named 'ara.setup'` because ARA is not installed there. In order to make this permanent, add the above code block to `~/.bashrc` then log out and back in or simply reload the shell with `source ~/.bashrc` to make the changes immediately available.
 
 ## Step 8 - Test
 
@@ -213,14 +208,14 @@ curl -s http://localhost:3000/api/ping
 # pip-installed tools
 ansible-inventory-grapher --version
 ansible-lint --version
-ansible-playbook-grapher --version
+# ansible-playbook-grapher --version
 ansible-security-scanner --version
 ansible-vars --version
 astl --version
 # Galaxy plugin
 ansible-galaxy collection list | grep roster
 # KICS (Docker)
-docker compose -f kics-compose.yml run --rm kics version
+docker compose -f kics.yml run --rm kics version
 ```
 
 ## Troubleshooting
@@ -229,7 +224,7 @@ docker compose -f kics-compose.yml run --rm kics version
 The venv is not active, or `python3` is resolving to `/usr/bin/python3`. Run `source ~/services/ara/bin/activate` and re-check with `which python3`.
 
 **`400 Bad Request` from the server**  
-The `Host` header of the request is not in `ALLOWED_HOSTS`. Ensure `"*"` is present in `~/services/ara/server/settings.yaml`, then run `docker compose restart ara-api`. Check `docker compose logs ara-api` for the disallowed host value.[](https://github.com/ansible-community/ara/blob/e10f5860e270e044d856246ed02779b44fa207e9/doc/source/troubleshooting.rst)
+The `Host` header of the request is not in `ALLOWED_HOSTS`. Ensure `"*"` is present in `~/services/ara/server/settings.yaml`, then run `docker compose restart ara-api`. Check `docker compose logs ara-api` for the disallowed host value.
 
 **`Connection refused`**  
 The container is not running, or `ARA_API_SERVER` points at the wrong port. Confirm with `docker compose ps` and ensure the URL matches the published port (`8100` in this setup).
@@ -241,4 +236,4 @@ The container is not running, or `ARA_API_SERVER` points at the wrong port. Conf
 
 - The container's state lives entirely in `~/services/ara/server`, so it can be backed up or migrated by copying that directory.
 - The client venv is self-contained and can be deleted and rebuilt without affecting the system Python.
-- Server upgrades: `docker compose pull`, then `docker compose up -d` from `~/services/ara` - the volume preserves data and settings.
+- Microservice upgrades: `docker compose pull`, then `docker compose up -d` from the respective container configuration folders - the volume preserves data and settings.
