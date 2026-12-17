@@ -1,7 +1,8 @@
+[:m: Main](/README.md) [:arrow_left: Back](Ansible_controller.md)
 
-[Ansible initial setup](Ansible_initial_setup.md)
+# Quality Checking
 
-# 1) ansible-static-lint
+## 1) ansible-static-lint
 
 `ansible-static-lint` (command: `astl`) is a **Go reimplementation of the subset of ansible-lint rules that can be decided from YAML source alone**. It provides quick lint feedback in contexts where starting Python and an Ansible runtime is too slow: editor-on-save, pre-commit hooks, and the fast tier of CI.
 
@@ -45,7 +46,7 @@ The recommended pipeline runs both linters at different frequencies
 | Fast | every push and PR                   | `astl`         | seconds, covers the 40 rules that block most pipelines |
 | Deep | merge to default branch, or nightly | `ansible-lint` | the 11 runtime-dependent rules `astl` cannot decide    |
 
-# 2) Ansible Lint
+## 2) Ansible Lint
 
 `ansible-lint` is the standard, community-backed linting tool for Ansible content. It checks playbooks, roles, and collections for practices and behavior that could potentially be improved. Unlike `ansible-static-lint` (`astl`), it runs with a full Ansible runtime, which means it can resolve collections, evaluate syntax, and apply rules that depend on runtime context.
 

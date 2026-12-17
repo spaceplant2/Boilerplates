@@ -1,5 +1,4 @@
-
-[Ansible initial setup](Ansible_initial_setup.md)
+[:m: Main](/README.md) [:arrow_left: Back](Ansible_controller.md)
 
 # Semaphore-UI
 

@@ -1,7 +1,8 @@
+[:m: Main](/README.md) [:arrow_left: Back](Ansible_controller.md)
 
-[Ansible initial setup](Ansible_initial_setup.md)
+# Security Scanning
 
-# 1) ansible-security-scanner's Relationship to KICS
+## 1) ansible-security-scanner's Relationship to KICS
 
 `ansible-security-scanner` and KICS are complementary rather than overlapping:
 
@@ -76,7 +77,7 @@ ansible-security-scanner \
 - `--fail-on-suppressed` makes the script exit non-zero if any finding was suppressed. Combined with the previous flag, this turns every suppressed finding into a gate failure.
 - Exit codes: `0` = no CRITICAL/HIGH findings; `1` = at least one HIGH finding; `2` = at least one CRITICAL finding, or a suppression gate failure.
 
-# KICS
+## 2) KICS
 
 KICS (Keeping Infrastructure as Code Secure) is Checkmarx's open-source static analysis tool for Infrastructure as Code. It scans Terraform, CloudFormation, Kubernetes, Docker, Ansible, Helm, and other IaC formats for security vulnerabilities, compliance issues, and misconfigurations. It ships with a large built-in query library (2,400+ queries) and produces JSON, SARIF, HTML, and other report formats.
 

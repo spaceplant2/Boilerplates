@@ -4,7 +4,7 @@ I love to play with computers and code! Automation and orchestration are my part
 
 # May I Direct your Attention to:
 
-- New writeup, [Ansible Controller](Ansible-Setup/Ansible_initial_setup.md). This gives a quick rundown on  setting up what I use on my ansible controller, and then a brief overview of the tools that I feel are essential for managing an IaC environment.
+- New writeup, [Ansible Controller](Ansible-Controller/Ansible_controller.md). This gives a quick rundown on setting up what I use on my ansible controller, and then a brief overview of the tools that I feel are essential for managing an IaC environment.
 
 - I just added the folder [PsProgramInstall](PsProgramInstall/README.md). This is my stop-gap solution for not having a viable option for Windows imaging in a production environment. All functions are cmdlet style with help available, with a single file to launch the whole process.
 

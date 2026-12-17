@@ -1,11 +1,10 @@
+[:m: Main](/README.md) [:arrow_left: Back](Ansible_controller.md)
 
-[Ansible initial setup](Ansible_initial_setup.md)
+# Template Designing
 
-TD4A (Template Designer for Automation) is a **web-based visual design aid** for building and testing Jinja2 templates. It combines YAML data with a Jinja2 template and renders the output in a browser, without requiring a full Ansible playbook run or any network devices.
-It is listed in the official Ansible community documentation under "Other Tools and Programs" as a template designer for automation.
-## Why It Fits the "Template Design Aid" Group
+## TD4A
 
-Unlike `ansible-lint` and `astl`, which are **quality gates** that check files after they are written, TD4A is a **creation aid**. It helps you iterate on a template by seeing the rendered result immediately, without running a playbook. The distinction matters: linting tells you what is wrong with a file; TD4A lets you see what a template _produces_ as you build it.
+Template Designer for Automation is a *web-based visual design aid* for building and testing Jinja2 templates. It combines YAML data with a Jinja2 template and renders the output in a browser, without requiring a full Ansible playbook run or any network devices.
 
 ## Docker Compose
 

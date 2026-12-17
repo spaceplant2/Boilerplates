@@ -1,8 +1,8 @@
+[:m: Main](/README.md) [:arrow_left: Back](Ansible_controller.md)
 
-[[Ansible initial setup]]
+# Inventory Tools
 
----
-# 1. Inventory Snapshot and Visualization
+## 1. Inventory Snapshot and Visualization
 
 The script `inventory-snapshot.sh` takes an Ansible inventory source - either a single YAML file or a directory of inventory fragments - processes it through `ansible-inventory-grapher` and produces three timestamped artifacts. All three items are named with the same date stamp, so repeated runs accumulate history rather than overwriting previous snapshots. The inventory source may be a single file or a directory- Ansible merges directory fragments automatically, which means a multi-file inventory can be snapshotted in one call.
 
@@ -58,7 +58,7 @@ The script's contribution is not new capability but **consistency and archival**
 - **SVG diagram** is the human-facing view - useful for documentation and orientation, not for cross-group membership analysis.
 - **The script** makes both repeatable and timestamped, so the output accumulates into a history rather than being overwritten.
 
-# 2. Ansible Roster Plugin
+## 2. Ansible Roster Plugin
 
 Ansible Roster is an **inventory input plugin** — it changes how you write inventory files and is an alternative to Ansible's standard YAML inventory format. It was written with the **debops** project in mind.
 
